@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#07070f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="오로라 가이드">
+<meta name="description" content="실시간 오로라 예보, 태양풍 데이터, 로바니에미 투어 정보">
+<title>오로라 가이드 — 로바니에미</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#07070f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#fff;overflow-x:hidden}
+  #app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+
+  /* Install banner */
+  #install-banner{display:none;align-items:center;justify-content:space-between;background:#1a1a2e;padding:10px 16px;gap:10px;border-bottom:0.5px solid #2a2a3e}
+  #install-banner p{font-size:12px;color:rgba(255,255,255,0.7);flex:1}
+  #install-banner button{font-size:12px;background:#a78bfa;color:#fff;border:none;border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+  #install-banner .ib-close{background:none;color:rgba(255,255,255,0.4);padding:4px 8px;font-size:16px}
+
+  /* Status bar */
+  .sbar{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 4px;font-size:11px;color:rgba(255,255,255,0.3)}
+
+  /* Tabs */
+  .tabs{display:flex;border-bottom:0.5px solid #151525;background:#07070f;position:sticky;top:0;z-index:10}
+  .tab{flex:1;padding:9px 0 7px;font-size:10px;color:rgba(255,255,255,0.3);text-align:center;cursor:pointer;border-bottom:2px solid transparent;transition:color 0.15s;user-select:none}
+  .tab.on{color:#a78bfa;border-bottom-color:#a78bfa}
+  .tab i{font-size:13px;display:block;margin:0 auto 1px}
+
+  /* Screens */
+  .scr{display:none;padding:14px;flex:1}
+  .scr.on{display:block}
+
+  .sec{font-size:10px;color:rgba(255,255,255,0.3);letter-spacing:0.08em;text-transform:uppercase;margin:14px 0 8px}
+  .card{background:#0f0f1e;border:0.5px solid #1a1a2e;border-radius:12px;padding:13px;margin-bottom:8px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+
+  /* Solar wind big display */
+  .bz-big{text-align:center;padding:20px 0 12px}
+  .bz-num{font-size:56px;font-weight:600;line-height:1}
+  .bz-lbl{font-size:11px;color:rgba(255,255,255,0.35);margin-top:4px;letter-spacing:0.06em}
+  .bz-arrow{font-size:28px;margin:8px 0 4px}
+  .bz-desc{font-size:14px;font-weight:500}
+
+  .sw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+  .sw-card{background:#0f0f1e;border:0.5px solid #1a1a2e;border-radius:12px;padding:11px}
+  .sw-label{font-size:10px;color:rgba(255,255,255,0.35);margin-bottom:4px}
+  .sw-val{font-size:22px;font-weight:500;color:#fff}
+  .sw-unit{font-size:10px;color:rgba(255,255,255,0.35);margin-left:2px}
+  .sw-hint{font-size:10px;margin-top:3px}
+
+  .hist-wrap{height:44px;display:flex;align-items:flex-end;gap:2px}
+  .hist-bar{flex:1;border-radius:2px 2px 0 0;min-height:3px}
+
+  .row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:0.5px solid #131323}
+  .row:last-child{border-bottom:none}
+  .rl{font-size:12px;color:rgba(255,255,255,0.5)}
+  .rv{font-size:13px;font-weight:500;color:#fff}
+
+  /* Weather countries */
+  .ctry-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:0.5px solid #131323}
+  .ctry-row:last-child{border-bottom:none}
+  .cflag{font-size:18px;width:26px;text-align:center;flex-shrink:0}
+  .cname{font-size:12px;color:rgba(255,255,255,0.65);flex:1;min-width:0}
+  .cbar-wrap{width:44px;height:5px;background:#151525;border-radius:3px;overflow:hidden;flex-shrink:0}
+  .cbar{height:100%;border-radius:3px}
+  .ccloud{font-size:11px;width:32px;text-align:right;flex-shrink:0}
+  .ctemp{font-size:13px;font-weight:500;color:#fff;width:36px;text-align:right;flex-shrink:0}
+
+  /* Map */
+  .map-frame{border-radius:10px;overflow:hidden;border:0.5px solid #1a1a2e;background:#0a0a1a}
+  .map-frame img{width:100%;display:block}
+  .map-legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .leg-item{display:flex;align-items:center;gap:4px;font-size:10px;color:rgba(255,255,255,0.4)}
+  .leg-sw{width:12px;height:12px;border-radius:3px}
+
+  /* KP bars */
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;vertical-align:middle;margin-right:5px}
+  .ldot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ade80;margin-right:4px;vertical-align:middle;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+
+  /* Tour cards */
+  .tour-card{background:#0f0f1e;border:0.5px solid #1a1a2e;border-radius:12px;padding:13px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background 0.15s}
+  .tour-card:active{background:#151530}
+  .tour-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .tour-info{flex:1}
+  .tour-name{font-size:13px;font-weight:500;color:#fff}
+  .tour-detail{font-size:11px;color:rgba(255,255,255,0.4);margin-top:2px}
+  .tour-price{font-size:13px;font-weight:500;flex-shrink:0}
+
+  .loading{font-size:11px;color:rgba(255,255,255,0.3);padding:12px 0;text-align:center}
+
+  /* Bottom safe area */
+  .bottom-pad{height:env(safe-area-inset-bottom, 16px)}
+
+  a{color:#a78bfa;text-decoration:none}
+  a:hover{text-decoration:underline}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- PWA install banner -->
+  <div id="install-banner">
+    <p>홈 화면에 추가하면 앱처럼 사용할 수 있습니다</p>
+    <button id="install-btn">설치하기</button>
+    <button class="ib-close" id="install-close">✕</button>
+  </div>
+
+  <div class="sbar">
+    <span id="time-now">9:41</span>
+    <span style="color:rgba(255,255,255,0.2)">오로라 가이드 · 로바니에미</span>
+    <span><span class="ldot"></span>실시간</span>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" onclick="go('solar',this)"><i class="ti ti-wind"></i>태양풍</div>
+    <div class="tab" onclick="go('weather',this)"><i class="ti ti-world"></i>날씨</div>
+    <div class="tab" onclick="go('map',this)"><i class="ti ti-map"></i>지도</div>
+    <div class="tab" onclick="go('kp',this)"><i class="ti ti-chart-bar"></i>KP예보</div>
+    <div class="tab" onclick="go('tours',this)"><i class="ti ti-camera"></i>투어</div>
+  </div>
+
+  <!-- SOLAR WIND TAB -->
+  <div id="t-solar" class="scr on">
+    <div class="bz-big">
+      <div class="bz-num" id="bz-num" style="color:#888">—</div>
+      <div class="bz-lbl">Bz 성분 (nT) · 태양풍 자기장 남북 방향</div>
+      <div class="bz-arrow" id="bz-arrow">↕</div>
+      <div class="bz-desc" id="bz-desc" style="color:#888">데이터 로딩 중...</div>
+    </div>
+    <div class="sw-grid">
+      <div class="sw-card"><div class="sw-label">Bt 총 강도</div><div class="sw-val" id="sw-bt">—<span class="sw-unit">nT</span></div><div class="sw-hint" style="color:rgba(255,255,255,0.3)">높을수록 교란 강함</div></div>
+      <div class="sw-card"><div class="sw-label">태양풍 속도</div><div class="sw-val" id="sw-speed">—<span class="sw-unit">km/s</span></div><div class="sw-hint" id="speed-hint" style="color:rgba(255,255,255,0.3)">로딩 중</div></div>
+      <div class="sw-card"><div class="sw-label">입자 밀도</div><div class="sw-val" id="sw-density">—<span class="sw-unit">p/cm³</span></div><div class="sw-hint" style="color:rgba(255,255,255,0.3)">높을수록 압력 강함</div></div>
+      <div class="sw-card"><div class="sw-label">현재 KP</div><div class="sw-val" id="sw-kp">—</div><div class="sw-hint" id="kp-hint" style="color:#888">로딩 중</div></div>
+    </div>
+    <div class="sec">Bz 최근 추이 (1시간)</div>
+    <div class="card">
+      <div class="hist-wrap" id="bz-hist"><div class="loading">로딩 중...</div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:9px;color:rgba(255,255,255,0.2)"><span>← 1시간 전</span><span>현재 →</span></div>
+    </div>
+    <div class="sec">Bz 해석 가이드</div>
+    <div class="card">
+      <div class="row"><div class="rl"><span class="dot" style="background:#4ade80"></span>Bz &lt; −10 nT</div><div style="font-size:11px;color:#4ade80;font-weight:500">강한 오로라 활동</div></div>
+      <div class="row"><div class="rl"><span class="dot" style="background:#a3e635"></span>Bz −10 ~ −5</div><div style="font-size:11px;color:#a3e635">좋은 조건</div></div>
+      <div class="row"><div class="rl"><span class="dot" style="background:#fbbf24"></span>Bz −5 ~ 0</div><div style="font-size:11px;color:#fbbf24">약한 연결</div></div>
+      <div class="row"><div class="rl"><span class="dot" style="background:#f87171"></span>Bz &gt; 0 nT</div><div style="font-size:11px;color:#f87171">자기장 차단</div></div>
+    </div>
+    <div style="font-size:10px;color:rgba(255,255,255,0.2);text-align:center;margin-top:8px;">출처: NOAA SWPC · 자동 업데이트</div>
+    <div class="bottom-pad"></div>
+  </div>
+
+  <!-- WEATHER TAB -->
+  <div id="t-weather" class="scr">
+    <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:10px;"><span class="ldot"></span>실시간 · Open-Meteo API</div>
+    <div class="card" id="weather-list"><div class="loading">날씨 로딩 중...</div></div>
+    <div class="sec">구름량 기준</div>
+    <div class="card">
+      <div class="row"><div class="rl"><span class="dot" style="background:#4ade80"></span>0 – 30%</div><div style="font-size:11px;color:#4ade80">맑음 — 관측 최적</div></div>
+      <div class="row"><div class="rl"><span class="dot" style="background:#fbbf24"></span>31 – 60%</div><div style="font-size:11px;color:#fbbf24">부분 흐림 — 관측 가능</div></div>
+      <div class="row"><div class="rl"><span class="dot" style="background:#f87171"></span>61 – 100%</div><div style="font-size:11px;color:#f87171">흐림 — 관측 어려움</div></div>
+    </div>
+    <div class="bottom-pad"></div>
+  </div>
+
+  <!-- MAP TAB -->
+  <div id="t-map" class="scr">
+    <div style="font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:8px;"><span class="ldot"></span>NOAA SWPC Ovation 모델 · 30분 예측</div>
+    <div class="sec">북반구</div>
+    <div class="map-frame">
+      <img src="https://services.swpc.noaa.gov/images/aurora-forecast-northern-hemisphere.jpg"
+           alt="북반구 오로라 예측지도"
+           onerror="this.parentElement.innerHTML='<div style=\'padding:20px;text-align:center\'><p style=\'font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:10px;\'>브라우저 보안 정책으로 직접 로딩 불가</p><a href=\'https://www.swpc.noaa.gov/communities/aurora-dashboard\' target=\'_blank\' style=\'color:#a78bfa;font-size:12px;\'>NOAA 사이트에서 보기 ↗</a></div>'">
+    </div>
+    <div class="map-legend">
+      <div class="leg-item"><div class="leg-sw" style="background:#1a1a6e"></div>없음</div>
+      <div class="leg-item"><div class="leg-sw" style="background:#2d5ea8"></div>낮음</div>
+      <div class="leg-item"><div class="leg-sw" style="background:#3ca05c"></div>보통</div>
+      <div class="leg-item"><div class="leg-sw" style="background:#e8c020"></div>높음</div>
+      <div class="leg-item"><div class="leg-sw" style="background:#d03020"></div>매우 높음</div>
+    </div>
+    <div class="sec" style="margin-top:16px">남반구</div>
+    <div class="map-frame">
+      <img src="https://services.swpc.noaa.gov/images/aurora-forecast-southern-hemisphere.jpg"
+           alt="남반구 오로라 예측지도"
+           onerror="this.parentElement.innerHTML=''">
+    </div>
+    <div style="margin-top:12px;text-align:center;font-size:10px;color:rgba(255,255,255,0.2)">5분마다 자동 업데이트 · NOAA SWPC</div>
+    <div style="margin-top:6px;text-align:center">
+      <a href="https://www.swpc.noaa.gov/communities/aurora-dashboard" target="_blank" style="font-size:11px;color:#a78bfa">NOAA 전체 대시보드 ↗</a>
+    </div>
+    <div class="bottom-pad"></div>
+  </div>
+
+  <!-- KP FORECAST TAB -->
+  <div id="t-kp" class="scr">
+    <div class="sec">3일 KP 예보</div>
+    <div class="card" id="kp-3day"><div class="loading">로딩 중...</div></div>
+    <div class="sec">오늘 밤 시간별 예보</div>
+    <div class="card" id="kp-hourly"><div class="loading">로딩 중...</div></div>
+    <div class="sec">KP 지수 기준</div>
+    <div class="card">
+      <div class="row"><div class="rl"><span class="dot" style="background:#4ade80"></span>KP 0–2</div><div style="font-size:11px;color:rgba(255,255,255,0.5)">오로라 미약</div></div>
+      <div class="row"><div class="rl"><span class="dot" style="background:#fbbf24"></span>KP 3–4</div><div style="font-size:11px;color:#fbbf24">오로라 가능</div></div>
+      <div class="row"><div class="rl"><span class="dot" style="background:#f87171"></span>KP 5+</div><div style="font-size:11px;color:#f87171">강한 오로라</div></div>
+    </div>
+    <div class="bottom-pad"></div>
+  </div>
+
+  <!-- TOURS TAB -->
+  <div id="t-tours" class="scr">
+    <div class="sec">오로라 관측 국가별 현황</div>
+    <div class="card">
+      <div class="row"><div class="rl">🇫🇮 핀란드 — 로바니에미</div><div style="font-size:11px;color:#a78bfa;font-weight:500">최적지</div></div>
+      <div class="row"><div class="rl">🇳🇴 노르웨이 — 트롬쇠</div><div style="font-size:11px;color:#a78bfa;font-weight:500">최적지</div></div>
+      <div class="row"><div class="rl">🇮🇸 아이슬란드 — 레이캬비크</div><div style="font-size:11px;color:#4ade80">추천</div></div>
+      <div class="row"><div class="rl">🇸🇪 스웨덴 — 키루나</div><div style="font-size:11px;color:#4ade80">추천</div></div>
+      <div class="row"><div class="rl">🇨🇦 캐나다 — 화이트호스</div><div style="font-size:11px;color:#4ade80">추천</div></div>
+      <div class="row"><div class="rl">🇺🇸 알래스카 — 페어뱅크스</div><div style="font-size:11px;color:#fbbf24">보통</div></div>
+    </div>
+    <div class="sec">로바니에미 추천 투어</div>
+    <div class="tour-card">
+      <div class="tour-icon" style="background:#1e1238;color:#a78bfa"><i class="ti ti-camera"></i></div>
+      <div class="tour-info">
+        <div class="tour-name">오로라 사진 투어</div>
+        <div class="tour-detail">전문 포토그래퍼 동행 · 3–4시간 · 소그룹</div>
+      </div>
+      <div class="tour-price" style="color:#a78bfa">€120~</div>
+    </div>
+    <div class="tour-card">
+      <div class="tour-icon" style="background:#12203a;color:#60a5fa"><i class="ti ti-snowflake"></i></div>
+      <div class="tour-info">
+        <div class="tour-name">스노모빌 야간 투어</div>
+        <div class="tour-detail">설원 질주 · 2시간</div>
+      </div>
+      <div class="tour-price" style="color:#60a5fa">€95~</div>
+    </div>
+    <div class="tour-card">
+      <div class="tour-icon" style="background:#1a1808;color:#fbbf24"><i class="ti ti-horse-toy"></i></div>
+      <div class="tour-info">
+        <div class="tour-name">순록 썰매 야간 투어</div>
+        <div class="tour-detail">전통 체험 · 1.5시간</div>
+      </div>
+      <div class="tour-price" style="color:#fbbf24">€75~</div>
+    </div>
+    <div class="sec">알림 기준 설정</div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div>
+          <div style="font-size:13px;color:#fff;font-weight:500">KP 알림 기준</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:2px">이 수치 이상일 때 알림</div>
+        </div>
+        <div style="font-size:20px;font-weight:500;color:#a78bfa" id="thresh-val">KP 3</div>
+      </div>
+      <input type="range" min="1" max="8" value="3" step="1" style="width:100%" oninput="document.getElementById('thresh-val').textContent='KP '+this.value">
+      <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:9px;color:rgba(255,255,255,0.2)"><span>KP 1</span><span>KP 8</span></div>
+    </div>
+    <div class="bottom-pad"></div>
+  </div>
+
+</div>
+
+<script>
+// Time
+function updateTime(){
+  const now=new Date();
+  document.getElementById('time-now').textContent=
+    now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0');
+}
+updateTime(); setInterval(updateTime,30000);
+
+// Tab navigation
+function go(id,el){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('t-'+id).classList.add('on');
+  el.classList.add('on');
+}
+
+// Color helpers
+function cc(v){return v<=30?'#4ade80':v<=60?'#fbbf24':'#f87171';}
+function kc(k){return k>=5?'#f87171':k>=3?'#fbbf24':'#4ade80';}
+function kl(k){return k>=5?'강한 활동':k>=3?'보통 활동':'약한 활동';}
+function bzColor(v){return v<-10?'#4ade80':v<-5?'#a3e635':v<0?'#fbbf24':'#f87171';}
+
+// NOAA Solar Wind (Bz, Bt)
+async function fetchSW(){
+  try{
+    const r=await fetch('https://services.swpc.noaa.gov/products/solar-wind/mag-7-day.json');
+    const d=await r.json();
+    const last=d[d.length-1];
+    const hist=d.slice(-24);
+    return {bz:parseFloat(last[3]),bt:parseFloat(last[6]),hist:hist.map(x=>parseFloat(x[3]))};
+  }catch(e){return null;}
+}
+
+// NOAA Plasma (speed, density)
+async function fetchPlasma(){
+  try{
+    const r=await fetch('https://services.swpc.noaa.gov/products/solar-wind/plasma-7-day.json');
+    const d=await r.json();
+    const last=d[d.length-1];
+    return {speed:Math.round(parseFloat(last[1])),density:parseFloat(last[2]).toFixed(1)};
+  }catch(e){return null;}
+}
+
+// NOAA KP
+async function fetchKP(){
+  try{
+    const r=await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json');
+    const d=await r.json();
+    return parseFloat(d[d.length-1][1]);
+  }catch(e){return null;}
+}
+
+// NOAA KP Forecast
+async function fetchForecast(){
+  try{
+    const r=await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json');
+    const d=await r.json();
+    const now=Date.now();
+    return d.slice(1).filter(x=>new Date(x[0]).getTime()>now).slice(0,16);
+  }catch(e){return null;}
+}
+
+// Open-Meteo multi-city weather
+const CITIES=[
+  {name:'로바니에미',flag:'🇫🇮',lat:66.50,lon:25.73},
+  {name:'트롬쇠',flag:'🇳🇴',lat:69.65,lon:18.95},
+  {name:'레이캬비크',flag:'🇮🇸',lat:64.13,lon:-21.93},
+  {name:'키루나',flag:'🇸🇪',lat:67.85,lon:20.22},
+  {name:'화이트호스',flag:'🇨🇦',lat:60.72,lon:-135.05},
+  {name:'페어뱅크스',flag:'🇺🇸',lat:64.84,lon:-147.72},
+  {name:'누크',flag:'🇬🇱',lat:64.18,lon:-51.74},
+  {name:'알타',flag:'🇳🇴',lat:69.97,lon:23.27},
+];
+
+async function fetchWeather(){
+  try{
+    const lats=CITIES.map(c=>c.lat).join(',');
+    const lons=CITIES.map(c=>c.lon).join(',');
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,cloudcover&timezone=auto&models=best_match`;
+    const r=await fetch(url);
+    return await r.json();
+  }catch(e){return null;}
+}
+
+// Render functions
+function renderSolar(sw,plasma,kp){
+  if(sw){
+    const bz=sw.bz;
+    const col=bzColor(bz);
+    document.getElementById('bz-num').textContent=(bz>=0?'+':'')+bz.toFixed(1);
+    document.getElementById('bz-num').style.color=col;
+    document.getElementById('bz-arrow').textContent=bz<0?'↓ 남향 (오로라 유리)':'↑ 북향 (오로라 불리)';
+    document.getElementById('bz-arrow').style.color=col;
+    document.getElementById('bz-desc').textContent=
+      bz<-10?'강한 오로라 활동 예상':bz<-5?'좋은 오로라 조건':bz<0?'약한 연결 — 일부 활동 가능':'자기장 차단 — 활동 약함';
+    document.getElementById('bz-desc').style.color=col;
+    document.getElementById('sw-bt').innerHTML=sw.bt.toFixed(1)+'<span class="sw-unit">nT</span>';
+
+    const hist=sw.hist;
+    const mn=Math.min(...hist),mx=Math.max(...hist,mn+1);
+    document.getElementById('bz-hist').innerHTML=hist.map(v=>{
+      const h=Math.max(3,Math.round(((v-mn)/(mx-mn))*40));
+      return `<div class="hist-bar" style="height:${h}px;background:${bzColor(v)};opacity:0.8"></div>`;
+    }).join('');
+  }
+  if(plasma){
+    document.getElementById('sw-speed').innerHTML=plasma.speed+'<span class="sw-unit">km/s</span>';
+    const sh=plasma.speed>600?'빠름 — 충격파 가능':plasma.speed>450?'보통 속도':'느린 속도';
+    const sc=plasma.speed>600?'#fbbf24':plasma.speed>450?'#a3e635':'rgba(255,255,255,0.3)';
+    document.getElementById('speed-hint').textContent=sh;
+    document.getElementById('speed-hint').style.color=sc;
+    document.getElementById('sw-density').innerHTML=plasma.density+'<span class="sw-unit">p/cm³</span>';
+  }
+  if(kp!==null){
+    document.getElementById('sw-kp').textContent=kp.toFixed(1);
+    document.getElementById('kp-hint').textContent=kl(kp);
+    document.getElementById('kp-hint').style.color=kc(kp);
+  }
+}
+
+function renderWeather(data){
+  const el=document.getElementById('weather-list');
+  if(!data){
+    el.innerHTML=CITIES.map(c=>`<div class="ctry-row"><div class="cflag">${c.flag}</div><div class="cname">${c.name}</div><div style="font-size:11px;color:rgba(255,255,255,0.25)">오프라인</div></div>`).join('');
+    return;
+  }
+  const arr=Array.isArray(data)?data:[data];
+  el.innerHTML=arr.map((d,i)=>{
+    const temp=Math.round(d.current.temperature_2m);
+    const cloud=Math.round(d.current.cloudcover);
+    const col=cc(cloud);
+    return `<div class="ctry-row">
+      <div class="cflag">${CITIES[i].flag}</div>
+      <div class="cname">${CITIES[i].name}</div>
+      <div class="cbar-wrap"><div class="cbar" style="width:${cloud}%;background:${col}"></div></div>
+      <div class="ccloud" style="color:${col}">${cloud}%</div>
+      <div class="ctemp">${temp}°</div>
+    </div>`;
+  }).join('');
+}
+
+function renderKP(forecast){
+  if(!forecast||!forecast.length) return;
+  // 3-day
+  const days={};
+  forecast.forEach(row=>{
+    const d=new Date(row[0]);
+    const key=d.toLocaleDateString('ko-KR',{month:'numeric',day:'numeric',weekday:'short'});
+    const k=parseFloat(row[1]);
+    if(!days[key]||k>days[key]) days[key]=k;
+  });
+  document.getElementById('kp-3day').innerHTML=Object.entries(days).slice(0,4).map(([day,k])=>{
+    const pct=Math.min(k/9*100,100).toFixed(0);
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <div style="font-size:11px;color:rgba(255,255,255,0.4);width:80px;flex-shrink:0">${day}</div>
+      <div style="flex:1;height:5px;background:#151525;border-radius:3px;overflow:hidden">
+        <div style="width:${pct}%;height:100%;background:${kc(k)};border-radius:3px"></div>
+      </div>
+      <div style="font-size:12px;color:#fff;width:26px;text-align:right">${k.toFixed(1)}</div>
+      <div style="font-size:10px;padding:2px 7px;border-radius:10px;background:${kc(k)}22;color:${kc(k)}">${kl(k)}</div>
+    </div>`;
+  }).join('');
+  // Hourly
+  const hours=forecast.slice(0,8);
+  const maxK=Math.max(...hours.map(r=>parseFloat(r[1])),1);
+  document.getElementById('kp-hourly').innerHTML=`<div style="display:flex;gap:4px">${hours.map(row=>{
+    const t=new Date(row[0]);
+    const hh=t.getHours().toString().padStart(2,'0');
+    const k=parseFloat(row[1]);
+    const h=Math.max(4,Math.round((k/maxK)*36));
+    return `<div style="flex:1;text-align:center">
+      <div style="font-size:9px;color:rgba(255,255,255,0.3);margin-bottom:3px">${hh}시</div>
+      <div style="height:40px;display:flex;align-items:flex-end;justify-content:center">
+        <div style="width:14px;height:${h}px;border-radius:2px 2px 0 0;background:${kc(k)}"></div>
+      </div>
+      <div style="font-size:9px;color:rgba(255,255,255,0.4);margin-top:2px">${k.toFixed(1)}</div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// PWA Install
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  document.getElementById('install-banner').style.display='flex';
+});
+document.getElementById('install-btn').addEventListener('click',async()=>{
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    const r=await deferredPrompt.userChoice;
+    deferredPrompt=null;
+    document.getElementById('install-banner').style.display='none';
+  }
+});
+document.getElementById('install-close').addEventListener('click',()=>{
+  document.getElementById('install-banner').style.display='none';
+});
+
+// Service Worker
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+// Init
+async function init(){
+  const [sw,plasma,kp,forecast,weather]=await Promise.all([
+    fetchSW(),fetchPlasma(),fetchKP(),fetchForecast(),fetchWeather()
+  ]);
+  renderSolar(sw,plasma,kp);
+  renderWeather(weather);
+  renderKP(forecast);
+}
+init();
+</script>
+</body>
+</html>

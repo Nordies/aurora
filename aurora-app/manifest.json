@@ -1,0 +1,22 @@
+{
+  "name": "오로라 가이드 — 로바니에미",
+  "short_name": "오로라 가이드",
+  "description": "실시간 오로라 예보 및 로바니에미 투어 정보",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07070f",
+  "theme_color": "#07070f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
