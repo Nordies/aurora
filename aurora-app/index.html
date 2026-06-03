@@ -410,10 +410,10 @@ async function fetchAll(){
   const magR=mag.slice(-30), plasmaR=plasma.slice(-30);
   const bzData=magR.map(r=>parseFloat(r[3]));
   const btData=magR.map(r=>parseFloat(r[6]));
-  const speedData=plasmaR.map(r=>parseFloat(r[1]));
-  const densData=plasmaR.map(r=>parseFloat(r[2]));
+  const densData=plasmaR.map(r=>parseFloat(r[1]));
+  const speedData=plasmaR.map(r=>parseFloat(r[2]));
   const latBz=bzData[bzData.length-1], latBt=btData[btData.length-1];
-  const latSpeed=speedData[speedData.length-1], latDens=densData[densData.length-1];
+  const latDens=densData[densData.length-1], latSpeed=speedData[speedData.length-1];
   const kp=parseFloat(kpRaw[kpRaw.length-1][1]);
 
   const bzC=bzColor(latBz), sC=speedColor(latSpeed), dC=densColor(latDens), btC=btColor(latBt), kpC=kpColor(kp);
