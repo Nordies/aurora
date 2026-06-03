@@ -78,6 +78,8 @@ html,body{height:100%;background:#07070f;font-family:-apple-system,BlinkMacSyste
 .loading{font-size:11px;color:rgba(255,255,255,0.3);padding:12px 0;text-align:center}
 .bottom-pad{height:env(safe-area-inset-bottom,16px)}
 a{color:#a78bfa;text-decoration:none}
+.logo-bar{display:flex;justify-content:center;padding:10px 20px 4px;background:#07070f}
+.logo-bar img{height:36px;width:auto;object-fit:contain}
 </style>
 </head>
 <body>
@@ -95,6 +97,7 @@ a{color:#a78bfa;text-decoration:none}
   <span><span class="ldot"></span>실시간</span>
 </div>
 
+<div class="logo-bar"><img src="logo.png" alt="Nordies Tour"></div>
 <div class="tabs">
   <div class="tab on" onclick="go('solar',this)"><i class="ti ti-wind"></i>태양풍</div>
   <div class="tab" onclick="go('weather',this)"><i class="ti ti-world"></i>날씨</div>
@@ -278,11 +281,8 @@ a{color:#a78bfa;text-decoration:none}
 
 <!-- TOURS TAB -->
 <div id="t-tours" class="scr">
-  <div style="text-align:center;padding:8px 0 16px">
-    <img src="logo.png"
-      style="height:80px;width:80px;object-fit:contain;border-radius:50%"
-      alt="Nordies Tour 로고">
-    <div style="font-size:11px;color:rgba(255,255,255,0.35);margin-top:8px">로바니에미 · 핀란드 라플란드</div>
+  <div style="text-align:center;padding:4px 0 14px">
+    <div style="font-size:11px;color:rgba(255,255,255,0.35)">로바니에미 · 핀란드 라플란드</div>
   </div>
 
   <div style="background:#0d0d20;border:0.5px solid #2a1a4a;border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer"
